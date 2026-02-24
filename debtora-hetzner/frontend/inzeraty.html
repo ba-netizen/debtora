@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inzeráty — DEBTORA CZ</title>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container nav-inner">
+    <a href="/" class="logo">DEBTORA<span>CZ</span></a>
+    <ul class="nav-links">
+      <li><a href="/inzeraty.html" class="active">Inzeráty</a></li>
+      <li><a href="/pridat-inzerat.html">Přidat inzerát</a></li>
+      <li><a href="/registrace.html">Registrace</a></li>
+      <li><a href="/kontakt.html">Kontakt</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Inzeráty</h1>
+    <p>Pohledávky, nemovitosti a distressed aktiva na českém trhu</p>
+  </div>
+</div>
+
+<div class="container listings-page">
+
+  <!-- FILTERS -->
+  <aside class="filters-panel">
+    <h3>Filtrovat</h3>
+
+    <label>Typ</label>
+    <select id="f-type">
+      <option value="">Vše</option>
+      <option value="sale">Prodej</option>
+      <option value="buy">Koupě</option>
+    </select>
+
+    <label>Kategorie</label>
+    <select id="f-category">
+      <option value="">Vše</option>
+      <option value="pohledavky">Pohledávky</option>
+      <option value="nemovitosti">Nemovitosti</option>
+      <option value="firmy">Firmy v úpadku</option>
+      <option value="ostatni">Ostatní aktiva</option>
+    </select>
+
+    <label>Min. cena (CZK)</label>
+    <input type="number" id="f-min" placeholder="0" min="0">
+
+    <label>Max. cena (CZK)</label>
+    <input type="number" id="f-max" placeholder="bez omezení" min="0">
+
+    <label>Hledat</label>
+    <input type="text" id="f-search" placeholder="Klíčové slovo…">
+
+    <button class="btn btn-primary w-full" onclick="loadListings()">Hledat</button>
+    <button class="btn btn-ghost w-full mt-1" onclick="clearFilters()">Zrušit filtry</button>
+  </aside>
+
+  <!-- RESULTS -->
+  <main class="listings-main">
+    <div class="listings-toolbar">
+      <span id="result-count" class="result-count"></span>
+      <a href="/pridat-inzerat.html" class="btn btn-primary btn-sm">+ Přidat inzerát</a>
+    </div>
+    <div id="listings-grid" class="listings-grid">
+      <div class="loading">Načítám…</div>
+    </div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-bottom"><div class="container">© 2025 DEBTORA CZ</div></div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script>
+const PAGE_SIZE = 12;
+let currentOffset = 0;
+let totalCount = 0;
+
+function getFilters() {
+  return {
+    type: document.getElementById('f-type').value,
+    category: document.getElementById('f-category').value,
+    minPrice: document.getElementById('f-min').value,
+    maxPrice: document.getElementById('f-max').value,
+    search: document.getElementById('f-search').value,
+  };
+}
+
+function clearFilters() {
+  ['f-type','f-category','f-min','f-max','f-search'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+  });
+  currentOffset = 0;
+  loadListings();
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function loadListings(offset = 0) {
+  currentOffset = offset;
+  const grid = document.getElementById('listings-grid');
+  grid.innerHTML = '<div class="loading">Načítám…</div>';
+
+  try {
+    const params = { ...getFilters(), limit: PAGE_SIZE, offset };
+    // remove empty values
+    Object.keys(params).forEach(k => { if (!params[k]) delete params[k]; });
+
+    const { listings, total } = await API.getListings(params);
+    totalCount = total;
+
+    document.getElementById('result-count').textContent = `Nalezeno: ${total} inzerátů`;
+
+    if (!listings.length) {
+      grid.innerHTML = '<p class="empty">Žádné inzeráty neodpovídají vašemu hledání.</p>';
+      document.getElementById('pagination').innerHTML = '';
+      return;
+    }
+
+    grid.innerHTML = listings.map(l => `
+      <a href="/inzerat.html?id=${l.id}" class="listing-card">
+        <div class="listing-badge listing-badge--${l.type}">${l.type === 'sale' ? 'Prodej' : 'Koupě'}</div>
+        <div class="listing-cat">${escHtml(l.category || '')}</div>
+        <h3>${escHtml(l.title)}</h3>
+        <p class="listing-desc">${escHtml(l.short_description || '')}</p>
+        <div class="listing-meta">
+          <span class="listing-price">${l.price ? Number(l.price).toLocaleString('cs-CZ') + ' ' + (l.currency||'CZK') : 'Na dotaz'}</span>
+          <span class="listing-loc">📍 ${escHtml(l.location || '')}</span>
+        </div>
+        <div class="listing-footer">
+          <span class="listing-views">👁 ${l.views||0}</span>
+          <span class="listing-date">${new Date(l.created_at).toLocaleDateString('cs-CZ')}</span>
+        </div>
+      </a>
+    `).join('');
+
+    renderPagination(total, offset);
+  } catch (e) {
+    grid.innerHTML = `<p class="error">Chyba při načítání: ${e.message}</p>`;
+  }
+}
+
+function renderPagination(total, offset) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const current = Math.floor(offset / PAGE_SIZE);
+  if (pages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+
+  let html = '';
+  if (current > 0) html += `<button onclick="loadListings(${(current-1)*PAGE_SIZE})">← Předchozí</button>`;
+  for (let i = 0; i < pages; i++) {
+    html += `<button class="${i===current?'active':''}" onclick="loadListings(${i*PAGE_SIZE})">${i+1}</button>`;
+  }
+  if (current < pages-1) html += `<button onclick="loadListings(${(current+1)*PAGE_SIZE})">Další →</button>`;
+  document.getElementById('pagination').innerHTML = html;
+}
+
+// Init: read URL params
+(function() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('category')) document.getElementById('f-category').value = p.get('category');
+  if (p.get('type')) document.getElementById('f-type').value = p.get('type');
+  loadListings();
+})();
+</script>
+</body>
+</html>

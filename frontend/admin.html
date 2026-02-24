@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — DEBTORA CZ</title>
+  <style>
+    :root {
+      --gold: #a6872f;
+      --gold-light: #c9a84c;
+      --bg: #0a0a0a;
+      --bg2: #111;
+      --bg3: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e8e0d0;
+      --text2: #888;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --orange: #f39c12;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+
+    /* ─── Login ─── */
+    #loginScreen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 2rem;
+    }
+    .login-box {
+      background: var(--bg2); border: 1px solid var(--border);
+      padding: 3rem; width: 100%; max-width: 420px; text-align: center;
+    }
+    .login-logo { font-size: 1.8rem; font-weight: 700; color: var(--gold); margin-bottom: .5rem; }
+    .login-sub { color: var(--text2); margin-bottom: 2rem; font-size: .9rem; }
+    .login-box input {
+      width: 100%; padding: .9rem 1rem; background: var(--bg3);
+      border: 1px solid var(--border); color: var(--text);
+      font-size: 1rem; margin-bottom: 1rem;
+    }
+    .login-box button {
+      width: 100%; padding: .9rem; background: var(--gold);
+      color: #000; font-weight: 700; border: none; cursor: pointer;
+      font-size: 1rem; letter-spacing: .05em;
+    }
+    .login-box button:hover { background: var(--gold-light); }
+    .login-error { color: var(--red); font-size: .85rem; margin-top: .5rem; display: none; }
+
+    /* ─── Admin Layout ─── */
+    #adminApp { display: none; }
+    .admin-header {
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    .admin-header-title { color: var(--gold); font-weight: 700; font-size: 1.1rem; }
+    .admin-header button {
+      padding: .5rem 1rem; background: transparent; border: 1px solid var(--border);
+      color: var(--text2); cursor: pointer; font-size: .85rem;
+    }
+    .admin-header button:hover { border-color: var(--gold); color: var(--gold); }
+
+    .admin-nav {
+      display: flex; gap: 0; border-bottom: 1px solid var(--border);
+      background: var(--bg2); padding: 0 2rem;
+    }
+    .nav-tab {
+      padding: .9rem 1.5rem; cursor: pointer; color: var(--text2);
+      border-bottom: 2px solid transparent; font-size: .9rem;
+      transition: all .2s; background: none; border-top: none; border-left: none; border-right: none;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .badge {
+      display: inline-block; padding: .1rem .5rem;
+      background: var(--red); color: #fff; border-radius: 20px;
+      font-size: .7rem; margin-left: .4rem;
+    }
+
+    .admin-content { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+
+    /* ─── Stats ─── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem;
+    }
+    .stat-num { font-size: 2.5rem; font-weight: 700; color: var(--gold); }
+    .stat-label { color: var(--text2); font-size: .85rem; margin-top: .25rem; }
+
+    /* ─── Table ─── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .section-title { font-size: 1.1rem; font-weight: 600; }
+    .filter-bar { display: flex; gap: .5rem; }
+    .filter-bar select, .filter-bar input {
+      padding: .5rem .75rem; background: var(--bg2); border: 1px solid var(--border);
+      color: var(--text); font-size: .85rem;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    th {
+      text-align: left; padding: .75rem 1rem; color: var(--text2);
+      border-bottom: 1px solid var(--border); font-weight: 500; font-size: .8rem;
+      text-transform: uppercase; letter-spacing: .05em;
+    }
+    td { padding: .75rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: var(--bg2); }
+
+    /* ─── Badges ─── */
+    .status-badge {
+      padding: .2rem .6rem; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    }
+    .s-active   { background: #1a3a2a; color: var(--green); }
+    .s-pending  { background: #3a2a0a; color: var(--orange); }
+    .s-rejected { background: #3a1a1a; color: var(--red); }
+    .s-closed   { background: #222; color: var(--text2); }
+    .s-verified { background: #1a3a2a; color: var(--green); }
+
+    /* ─── Action buttons ─── */
+    .action-btn {
+      padding: .3rem .7rem; border: 1px solid; cursor: pointer;
+      font-size: .75rem; background: transparent; margin: 0 .15rem;
+    }
+    .btn-approve { border-color: var(--green); color: var(--green); }
+    .btn-approve:hover { background: var(--green); color: #000; }
+    .btn-reject  { border-color: var(--red); color: var(--red); }
+    .btn-reject:hover { background: var(--red); color: #fff; }
+    .btn-delete  { border-color: #555; color: #888; }
+    .btn-delete:hover { border-color: var(--red); color: var(--red); }
+
+    /* ─── Toast ─── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--bg2); border: 1px solid var(--border);
+      padding: 1rem 1.5rem; color: var(--text); display: none; z-index: 9999;
+    }
+    #toast.show { display: block; }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--text2); }
+    .loading-row td { color: var(--text2); font-style: italic; }
+  </style>
+</head>
+<body>
+
+<!-- ─── Login Screen ─────────────────────────────────────────── -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">DEBTORA CZ</div>
+    <p class="login-sub">Administrační panel</p>
+    <input type="password" id="adminPassword" placeholder="Heslo" autocomplete="current-password">
+    <button onclick="doLogin()">Přihlásit se</button>
+    <p class="login-error" id="loginError">Nesprávné heslo</p>
+  </div>
+</div>
+
+<!-- ─── Admin App ─────────────────────────────────────────────── -->
+<div id="adminApp">
+  <div class="admin-header">
+    <span class="admin-header-title">⚡ DEBTORA CZ Admin</span>
+    <button onclick="AdminAPI.logout()">Odhlásit</button>
+  </div>
+
+  <nav class="admin-nav">
+    <button class="nav-tab active" onclick="showTab('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showTab('listings')">Inzeráty <span class="badge" id="pendingBadge" style="display:none"></span></button>
+    <button class="nav-tab" onclick="showTab('users')">Uživatelé</button>
+    <button class="nav-tab" onclick="showTab('messages')">Zprávy <span class="badge" id="msgBadge" style="display:none"></span></button>
+  </nav>
+
+  <div class="admin-content">
+
+    <!-- Dashboard -->
+    <div id="tab-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="stat-listings">—</div><div class="stat-label">Aktivních inzerátů</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-pending">—</div><div class="stat-label">Čekají na schválení</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-users">—</div><div class="stat-label">Registrovaných uživatelů</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-messages">—</div><div class="stat-label">Nepřečtených zpráv</div></div>
+      </div>
+      <p style="color:var(--text2);font-size:.875rem;">Vítejte v administraci DEBTORA CZ. Vyberte sekci výše.</p>
+    </div>
+
+    <!-- Listings -->
+    <div id="tab-listings" style="display:none">
+      <div class="section-header">
+        <span class="section-title">Inzeráty</span>
+        <div class="filter-bar">
+          <select id="listingFilter" onchange="loadListings()">
+            <option value="">Všechny</option>
+            <option value="pending">Čekají</option>
+            <option value="active">Aktivní</option>
+            <option value="rejected">Zamítnuté</option>
+            <option value="closed">Uzavřené</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Název</th><th>Typ</th><th>Cena</th><th>Status</th>
+            <th>Datum</th><th>Zobrazení</th><th>Akce</th>
+          </tr></thead>
+          <tbody id="listingsTable"><tr class="loading-row"><td colspan="7">Načítám...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="tab-users" style="display:none">
+      <div class="section-header"><span class="section-title">Uživatelé</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Jméno</th><th>E-mail</th><th>Firma</th><th>Typ účtu</th>
+            <th>KYC</th><th>Datum</th><th>Akce</th>
+          </tr></thead>
+          <tbody id="usersTable"><tr class="loading-row"><td colspan="7">Načítám...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="tab-messages" style="display:none">
+      <div class="section-header"><span class="section-title">Kontaktní zprávy</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Jméno</th><th>E-mail</th><th>Typ</th><th>Zpráva</th>
+            <th>Datum</th><th>Stav</th><th>Akce</th>
+          </tr></thead>
+          <tbody id="messagesTable"><tr class="loading-row"><td colspan="7">Načítám...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+// ─── Login ──────────────────────────────────────────────────────
+async function doLogin() {
+  const pw = document.getElementById('adminPassword').value;
+  try {
+    const result = await AdminAPI.login(pw);
+    if (result.success) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('adminApp').style.display = 'block';
+      loadStats();
+    }
+  } catch {
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+document.getElementById('adminPassword').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// Check if already logged in
+if (AdminAPI.isLoggedIn()) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'block';
+  loadStats();
+}
+
+// ─── Tabs ───────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.style.display = 'none');
+  document.getElementById('tab-' + name).style.display = 'block';
+  document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  if (name === 'listings') loadListings();
+  if (name === 'users') loadUsers();
+  if (name === 'messages') loadMessages();
+}
+
+// ─── Toast ──────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ─── Stats ──────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const s = await AdminAPI.getStats();
+    document.getElementById('stat-listings').textContent = s.active_listings;
+    document.getElementById('stat-pending').textContent  = s.pending_listings;
+    document.getElementById('stat-users').textContent    = s.total_users;
+    document.getElementById('stat-messages').textContent = s.unread_messages;
+    if (s.pending_listings > 0) {
+      const b = document.getElementById('pendingBadge');
+      b.textContent = s.pending_listings; b.style.display = 'inline';
+    }
+    if (s.unread_messages > 0) {
+      const b = document.getElementById('msgBadge');
+      b.textContent = s.unread_messages; b.style.display = 'inline';
+    }
+  } catch(e) { console.error(e); }
+}
+
+// ─── Format helpers ─────────────────────────────────────────────
+function fmtDate(d) { return new Date(d).toLocaleDateString('cs-CZ'); }
+function fmtPrice(p, c) { return p ? p.toLocaleString('cs-CZ') + ' ' + (c||'CZK') : '—'; }
+function statusBadge(s) {
+  const map = { active:'s-active', pending:'s-pending', rejected:'s-rejected', closed:'s-closed', verified:'s-verified' };
+  const labels = { active:'Aktivní', pending:'Čeká', rejected:'Zamítnuto', closed:'Uzavřeno', verified:'Ověřen' };
+  return `<span class="status-badge ${map[s]||''}">${labels[s]||s}</span>`;
+}
+function typeLabel(t) { return { debt:'Pohledávka', otc:'OTC akcie', property:'Nemovitost' }[t] || t; }
+
+// ─── Listings ───────────────────────────────────────────────────
+async function loadListings() {
+  const status = document.getElementById('listingFilter').value;
+  const tbody = document.getElementById('listingsTable');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="7">Načítám...</td></tr>';
+  try {
+    const { listings } = await AdminAPI.getAllListings(status);
+    if (!listings.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Žádné inzeráty</td></tr>'; return;
+    }
+    tbody.innerHTML = listings.map(l => `
+      <tr>
+        <td>${l.title}</td>
+        <td>${typeLabel(l.type)}</td>
+        <td>${fmtPrice(l.price, l.currency)}</td>
+        <td>${statusBadge(l.status)}</td>
+        <td>${fmtDate(l.created_at)}</td>
+        <td>${l.views}</td>
+        <td>
+          ${l.status !== 'active' ? `<button class="action-btn btn-approve" onclick="setListingStatus('${l.id}','active')">Schválit</button>` : ''}
+          ${l.status !== 'rejected' ? `<button class="action-btn btn-reject" onclick="setListingStatus('${l.id}','rejected')">Zamítnout</button>` : ''}
+          <button class="action-btn btn-delete" onclick="deleteListing('${l.id}')">Smazat</button>
+        </td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr><td colspan="7" style="color:var(--red)">${e.message}</td></tr>`; }
+}
+
+async function setListingStatus(id, status) {
+  try {
+    await AdminAPI.updateListingStatus(id, status);
+    toast('Status aktualizován'); loadListings(); loadStats();
+  } catch(e) { toast('Chyba: ' + e.message); }
+}
+
+async function deleteListing(id) {
+  if (!confirm('Smazat inzerát? Tuto akci nelze vrátit.')) return;
+  try {
+    await AdminAPI.deleteListing(id);
+    toast('Inzerát smazán'); loadListings(); loadStats();
+  } catch(e) { toast('Chyba: ' + e.message); }
+}
+
+// ─── Users ──────────────────────────────────────────────────────
+async function loadUsers() {
+  const tbody = document.getElementById('usersTable');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="7">Načítám...</td></tr>';
+  try {
+    const { users } = await AdminAPI.getUsers();
+    if (!users.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Žádní uživatelé</td></tr>'; return; }
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td>${u.company || '—'}</td>
+        <td>${u.account_type || '—'}</td>
+        <td>${statusBadge(u.kyc_status)}</td>
+        <td>${fmtDate(u.created_at)}</td>
+        <td>
+          ${u.kyc_status !== 'verified' ? `<button class="action-btn btn-approve" onclick="setKyc('${u.id}','verified')">Ověřit</button>` : ''}
+          ${u.kyc_status !== 'rejected' ? `<button class="action-btn btn-reject" onclick="setKyc('${u.id}','rejected')">Zamítnout</button>` : ''}
+        </td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr><td colspan="7" style="color:var(--red)">${e.message}</td></tr>`; }
+}
+
+async function setKyc(id, status) {
+  try {
+    await AdminAPI.updateUserKyc(id, status);
+    toast('KYC status aktualizován'); loadUsers();
+  } catch(e) { toast('Chyba: ' + e.message); }
+}
+
+// ─── Messages ───────────────────────────────────────────────────
+async function loadMessages() {
+  const tbody = document.getElementById('messagesTable');
+  tbody.innerHTML = '<tr class="loading-row"><td colspan="7">Načítám...</td></tr>';
+  try {
+    const { messages } = await AdminAPI.getMessages();
+    if (!messages.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Žádné zprávy</td></tr>'; return; }
+    tbody.innerHTML = messages.map(m => `
+      <tr style="${!m.is_read ? 'background:var(--bg3)' : ''}">
+        <td>${m.name}</td>
+        <td><a href="mailto:${m.email}" style="color:var(--gold)">${m.email}</a></td>
+        <td>${m.type}</td>
+        <td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${m.message}">${m.message}</td>
+        <td>${fmtDate(m.created_at)}</td>
+        <td>${m.is_read ? '<span style="color:var(--text2)">Přečteno</span>' : '<span style="color:var(--orange)">Nové</span>'}</td>
+        <td>
+          ${!m.is_read ? `<button class="action-btn btn-approve" onclick="markRead('${m.id}')">Označit přečteno</button>` : ''}
+        </td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr><td colspan="7" style="color:var(--red)">${e.message}</td></tr>`; }
+}
+
+async function markRead(id) {
+  try {
+    await AdminAPI.markRead(id);
+    toast('Označeno jako přečteno'); loadMessages(); loadStats();
+  } catch(e) { toast('Chyba: ' + e.message); }
+}
+</script>
+</body>
+</html>

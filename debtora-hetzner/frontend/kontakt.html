@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kontakt — DEBTORA CZ</title>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container nav-inner">
+    <a href="/" class="logo">DEBTORA<span>CZ</span></a>
+    <ul class="nav-links">
+      <li><a href="/inzeraty.html">Inzeráty</a></li>
+      <li><a href="/pridat-inzerat.html">Přidat inzerát</a></li>
+      <li><a href="/registrace.html">Registrace</a></li>
+      <li><a href="/kontakt.html" class="active">Kontakt</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Kontakt</h1>
+    <p>Máte otázky? Ozvěte se nám.</p>
+  </div>
+</div>
+
+<div class="container contact-page">
+  <div class="contact-info">
+    <h2>DEBTORA CZ s.r.o.</h2>
+    <div class="contact-items">
+      <div class="contact-item">
+        <span class="ci-icon">✉</span>
+        <div><strong>E-mail</strong><br>info@debtora.cz</div>
+      </div>
+      <div class="contact-item">
+        <span class="ci-icon">📞</span>
+        <div><strong>Telefon</strong><br>+420 XXX XXX XXX</div>
+      </div>
+      <div class="contact-item">
+        <span class="ci-icon">🏢</span>
+        <div><strong>Adresa</strong><br>Praha, Česká republika</div>
+      </div>
+      <div class="contact-item">
+        <span class="ci-icon">🔒</span>
+        <div><strong>Data &amp; GDPR</strong><br>Data uložena v EU (Hetzner, Německo)<br>Plný soulad s GDPR</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <h2>Napište nám</h2>
+    <form id="contact-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="name">Jméno *</label>
+          <input type="text" id="name" required>
+        </div>
+        <div class="form-group">
+          <label for="email">E-mail *</label>
+          <input type="email" id="email" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Telefon</label>
+          <input type="tel" id="phone">
+        </div>
+        <div class="form-group">
+          <label for="company">Firma</label>
+          <input type="text" id="company">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="type">Téma</label>
+        <select id="type">
+          <option value="general">Obecný dotaz</option>
+          <option value="listing">Dotaz k inzerátu</option>
+          <option value="registration">Registrace a KYC</option>
+          <option value="partnership">Spolupráce</option>
+          <option value="gdpr">GDPR / osobní údaje</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="message">Zpráva *</label>
+        <textarea id="message" rows="5" required placeholder="Váš dotaz…"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary w-full">Odeslat zprávu</button>
+    </form>
+    <div id="contact-result" class="form-result mt-2"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-bottom"><div class="container">© 2025 DEBTORA CZ</div></div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script>
+document.getElementById('contact-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button');
+  const result = document.getElementById('contact-result');
+  btn.disabled = true; btn.textContent = 'Odesílám…';
+  result.innerHTML = '';
+
+  try {
+    const res = await API.sendMessage({
+      name: document.getElementById('name').value,
+      email: document.getElementById('email').value,
+      phone: document.getElementById('phone').value,
+      company: document.getElementById('company').value,
+      type: document.getElementById('type').value,
+      message: document.getElementById('message').value,
+    });
+
+    if (res.success) {
+      result.innerHTML = `<div class="success-box"><h3>✓ Zpráva odeslána!</h3><p>${res.message}</p></div>`;
+      e.target.reset();
+    } else {
+      result.innerHTML = `<p class="error">Chyba: ${res.error}</p>`;
+    }
+  } catch (err) {
+    result.innerHTML = `<p class="error">Chyba: ${err.message}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Odeslat zprávu';
+  }
+});
+</script>
+</body>
+</html>

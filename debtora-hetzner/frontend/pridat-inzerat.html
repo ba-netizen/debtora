@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Přidat inzerát — DEBTORA CZ</title>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container nav-inner">
+    <a href="/" class="logo">DEBTORA<span>CZ</span></a>
+    <ul class="nav-links">
+      <li><a href="/inzeraty.html">Inzeráty</a></li>
+      <li><a href="/pridat-inzerat.html" class="active">Přidat inzerát</a></li>
+      <li><a href="/registrace.html">Registrace</a></li>
+      <li><a href="/kontakt.html">Kontakt</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="container">
+    <h1>Přidat inzerát</h1>
+    <p>Zveřejněte svou pohledávku nebo distressed aktivum. Po ověření bude inzerát zveřejněn.</p>
+  </div>
+</div>
+
+<div class="container form-page">
+  <div class="form-card">
+    <form id="listing-form" enctype="multipart/form-data">
+
+      <fieldset>
+        <legend>Základní informace</legend>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="type">Typ inzerátu *</label>
+            <select id="type" name="type" required>
+              <option value="sale">Prodávám</option>
+              <option value="buy">Kupuji / hledám</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="category">Kategorie *</label>
+            <select id="category" name="category" required>
+              <option value="pohledavky">Pohledávky</option>
+              <option value="nemovitosti">Nemovitosti (exekuce/zástavy)</option>
+              <option value="firmy">Firmy v úpadku / insolvence</option>
+              <option value="ostatni">Ostatní aktiva</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="title">Název inzerátu *</label>
+          <input type="text" id="title" name="title" placeholder="Např. Pohledávka 500 000 Kč za fyzickou osobou" required maxlength="200">
+        </div>
+
+        <div class="form-group">
+          <label for="short_description">Krátký popis (do 300 znaků) *</label>
+          <input type="text" id="short_description" name="short_description" placeholder="Stručné shrnutí pro přehled inzerátů" required maxlength="300">
+        </div>
+
+        <div class="form-group">
+          <label for="description">Podrobný popis</label>
+          <textarea id="description" name="description" rows="6" placeholder="Podrobné informace o pohledávce nebo aktivu, historii, stavu řízení, zajištění apod."></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cena a lokace</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="price">Cena (nominální hodnota)</label>
+            <input type="number" id="price" name="price" placeholder="0" min="0" step="1000">
+          </div>
+          <div class="form-group">
+            <label for="currency">Měna</label>
+            <select id="currency" name="currency">
+              <option value="CZK">CZK</option>
+              <option value="EUR">EUR</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="location">Lokalita (kraj / město)</label>
+          <input type="text" id="location" name="location" placeholder="Praha, Jihomoravský kraj, celá ČR…">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Soubory a dokumenty</legend>
+        <div class="form-group">
+          <label for="files">Přiložit soubory (max. 10 souborů, každý do 10 MB)</label>
+          <input type="file" id="files" name="files" multiple accept=".jpg,.jpeg,.png,.webp,.pdf">
+          <small class="hint">Povolené formáty: JPG, PNG, WEBP, PDF</small>
+        </div>
+        <div id="file-list" class="file-list"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Kontaktní údaje</legend>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contact_name">Jméno / firma *</label>
+            <input type="text" id="contact_name" name="contact_name" required>
+          </div>
+          <div class="form-group">
+            <label for="contact_email">E-mail *</label>
+            <input type="email" id="contact_email" name="contact_email" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="contact_phone">Telefon</label>
+          <input type="tel" id="contact_phone" name="contact_phone" placeholder="+420 …">
+        </div>
+      </fieldset>
+
+      <div class="form-consent">
+        <label><input type="checkbox" id="consent" required> Souhlasím se <a href="/kontakt.html">zpracováním osobních údajů</a> a podmínkami použití.</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg w-full">Odeslat inzerát ke schválení</button>
+    </form>
+
+    <div id="form-result" class="form-result mt-2"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-bottom"><div class="container">© 2025 DEBTORA CZ</div></div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script>
+// File list preview
+document.getElementById('files').addEventListener('change', function() {
+  const list = document.getElementById('file-list');
+  const files = Array.from(this.files);
+  list.innerHTML = files.map(f => `<div class="file-item">📎 ${f.name} (${(f.size/1024).toFixed(0)} KB)</div>`).join('');
+});
+
+document.getElementById('listing-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]');
+  const result = document.getElementById('form-result');
+  btn.disabled = true; btn.textContent = 'Odesílám…';
+  result.innerHTML = '';
+
+  try {
+    const formData = new FormData(e.target);
+    const res = await API.createListing(formData);
+    if (res.success) {
+      result.innerHTML = `<div class="success-box">
+        <h3>✓ Inzerát byl odeslán!</h3>
+        <p>${res.message}</p>
+        <a href="/inzeraty.html" class="btn btn-outline mt-2">Zpět na inzeráty</a>
+      </div>`;
+      e.target.reset();
+      document.getElementById('file-list').innerHTML = '';
+    } else {
+      result.innerHTML = `<p class="error">Chyba: ${res.error || 'Neznámá chyba'}</p>`;
+    }
+  } catch (err) {
+    result.innerHTML = `<p class="error">Chyba: ${err.message}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Odeslat inzerát ke schválení';
+  }
+});
+</script>
+</body>
+</html>

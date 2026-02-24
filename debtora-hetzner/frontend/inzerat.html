@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inzerát — DEBTORA CZ</title>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container nav-inner">
+    <a href="/" class="logo">DEBTORA<span>CZ</span></a>
+    <ul class="nav-links">
+      <li><a href="/inzeraty.html">Inzeráty</a></li>
+      <li><a href="/pridat-inzerat.html">Přidat inzerát</a></li>
+      <li><a href="/registrace.html">Registrace</a></li>
+      <li><a href="/kontakt.html">Kontakt</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container detail-page">
+  <div id="detail-content">
+    <div class="loading">Načítám inzerát…</div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-bottom"><div class="container">© 2025 DEBTORA CZ</div></div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script>
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  if (!id) { location.href = '/inzeraty.html'; return; }
+
+  const el = document.getElementById('detail-content');
+
+  try {
+    const l = await API.getListing(id);
+    document.title = `${l.title} — DEBTORA CZ`;
+
+    const files = l.file_urls ? JSON.parse(l.file_urls) : [];
+    const images = files.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f));
+    const docs   = files.filter(f => /\.pdf$/i.test(f));
+
+    el.innerHTML = `
+      <nav class="breadcrumb">
+        <a href="/">Domů</a> / <a href="/inzeraty.html">Inzeráty</a> / <span>${escHtml(l.title)}</span>
+      </nav>
+
+      <div class="detail-layout">
+        <div class="detail-main">
+          ${images.length ? `
+            <div class="detail-gallery">
+              ${images.map(img => `<img src="${img}" alt="foto" loading="lazy">`).join('')}
+            </div>` : ''}
+
+          <div class="detail-header">
+            <span class="listing-badge listing-badge--${l.type}">${l.type === 'sale' ? 'Prodej' : 'Koupě'}</span>
+            <span class="detail-cat">${escHtml(l.category||'')}</span>
+          </div>
+
+          <h1>${escHtml(l.title)}</h1>
+          <p class="detail-short">${escHtml(l.short_description||'')}</p>
+
+          <div class="detail-body">
+            <h2>Popis</h2>
+            <div class="detail-desc">${escHtml(l.description||'').replace(/\n/g,'<br>')}</div>
+          </div>
+
+          ${docs.length ? `
+            <div class="detail-docs">
+              <h2>Dokumenty</h2>
+              ${docs.map(d => `<a href="${d}" class="doc-link" target="_blank">📄 ${d.split('/').pop()}</a>`).join('')}
+            </div>` : ''}
+        </div>
+
+        <aside class="detail-sidebar">
+          <div class="sidebar-card price-card">
+            <div class="price-main">${l.price ? Number(l.price).toLocaleString('cs-CZ') + ' ' + (l.currency||'CZK') : 'Na dotaz'}</div>
+            <div class="sidebar-meta">
+              ${l.location ? `<div>📍 ${escHtml(l.location)}</div>` : ''}
+              <div>👁 ${l.views||0} zobrazení</div>
+              <div>📅 ${new Date(l.created_at).toLocaleDateString('cs-CZ')}</div>
+            </div>
+          </div>
+
+          <div class="sidebar-card contact-card">
+            <h3>Kontaktovat inzerenta</h3>
+            <form id="contact-form">
+              <input type="text" id="c-name" placeholder="Vaše jméno *" required>
+              <input type="email" id="c-email" placeholder="E-mail *" required>
+              <input type="tel" id="c-phone" placeholder="Telefon">
+              <textarea id="c-msg" rows="4" placeholder="Zpráva *" required>Mám zájem o tento inzerát. Prosím o další informace.</textarea>
+              <button type="submit" class="btn btn-primary w-full">Odeslat zprávu</button>
+            </form>
+            <div id="contact-result" class="form-result"></div>
+          </div>
+        </aside>
+      </div>
+    `;
+
+    document.getElementById('contact-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button');
+      btn.disabled = true; btn.textContent = 'Odesílám…';
+      try {
+        await API.sendMessage({
+          name: document.getElementById('c-name').value,
+          email: document.getElementById('c-email').value,
+          phone: document.getElementById('c-phone').value,
+          message: `[Inzerát: ${l.title}]\n\n` + document.getElementById('c-msg').value,
+          type: 'listing_inquiry',
+        });
+        document.getElementById('contact-result').innerHTML = '<p class="success">✓ Zpráva odeslána. Inzerent vás bude kontaktovat.</p>';
+        e.target.reset();
+      } catch (err) {
+        document.getElementById('contact-result').innerHTML = `<p class="error">Chyba: ${err.message}</p>`;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Odeslat zprávu';
+      }
+    });
+
+  } catch (e) {
+    el.innerHTML = `<p class="error">Inzerát nebyl nalezen nebo byl odstraněn. <a href="/inzeraty.html">Zpět na inzeráty</a></p>`;
+  }
+})();
+</script>
+</body>
+</html>
